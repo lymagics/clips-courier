@@ -187,3 +187,30 @@ async def test_reports_failure_of_gallery_tool():
     shutil.rmtree(folder, ignore_errors=True)
     with pytest.raises(Fault, match="cannot be downloaded"):
         await GalleryClip("https://example.test/p/609", folder, BrokenGallery()).post()
+
+
+async def test_leaves_tiktok_placeholder_title_out_of_caption():
+    folder = Path("tmp/test-gallery-clip-tiktok-untitled")
+    shutil.rmtree(folder, ignore_errors=True)
+    post = await GalleryClip(
+        "https://example.test/photo/7286",
+        folder,
+        FakeGallery(
+            {"001.jpeg": b"\xff\xd8pic-7286-1", "002.jpeg": b"\xff\xd8pic-7286-2"},
+            json.dumps(
+                {
+                    "desc": "",
+                    "title": "TikTok photo #7286004419953211654",
+                    "user": "quiet_lynx_",
+                    "author": {"uniqueId": "quiet_lynx_", "nickname": "Lynx ✦"},
+                    "category": "tiktok",
+                }
+            ),
+        ),
+    ).post()
+    assert_that(
+        post.caption(),
+        equal_to("— @quiet_lynx_ · TikTok"),
+        "The gallery clip must leave the placeholder title that the gallery tool "
+        "invents for a tiktok post without a description out of the caption",
+    )
