@@ -1,5 +1,6 @@
 import asyncio
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -37,7 +38,7 @@ class GalleryClip(Clip):
         )
         author = meta.get("author") or {}
         return Caption(
-            self._first(meta, "content", "description", "title"),
+            self._first(meta, "content", "description", "desc") or self._title(meta),
             Account(
                 self._first(author, "name", "uniqueId")
                 or self._first(meta, "username", "user"),
@@ -46,6 +47,10 @@ class GalleryClip(Clip):
             ).text(),
             Platform(self._first(meta, "category")).text(),
         ).text()
+
+    def _title(self, meta: dict[str, Any]) -> str:
+        title = self._first(meta, "title")
+        return "" if re.fullmatch(r"TikTok [a-z ]+ #\d+", title) else title
 
     def _first(self, source: dict[str, Any], *keys: str) -> str:
         return next(
