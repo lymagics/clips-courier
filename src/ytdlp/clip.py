@@ -1,5 +1,4 @@
 import asyncio
-from pathlib import Path
 
 from yt_dlp import YoutubeDL
 
@@ -9,6 +8,7 @@ from src.domain.clip import Clip
 from src.domain.fault import Fault
 from src.domain.platform import Platform
 from src.domain.post import Post, StoredPost
+from src.ytdlp.footage import InfoFootage
 
 
 class YtdlpClip(Clip):
@@ -26,7 +26,7 @@ class YtdlpClip(Clip):
         with self.ytdlp as tool:
             info = tool.extract_info(self.link)
         return StoredPost(
-            [Path(info["requested_downloads"][0]["filepath"])],
+            [InfoFootage(info).file()],
             Caption(
                 info.get("description") or "",
                 Account(
