@@ -189,12 +189,6 @@ async def test_reports_failure_of_gallery_tool():
         await GalleryClip("https://example.test/p/609", folder, BrokenGallery()).post()
 
 
-# TODO: Bug: TikTok post without a description gets a placeholder caption,
-# see https://github.com/lymagics/clips-courier/pull/137
-@pytest.mark.skip(
-    reason="Bug: TikTok post without a description gets a placeholder caption, "
-    "see https://github.com/lymagics/clips-courier/pull/137"
-)
 async def test_leaves_tiktok_placeholder_title_out_of_caption():
     folder = Path("tmp/test-gallery-clip-tiktok-untitled")
     shutil.rmtree(folder, ignore_errors=True)
@@ -219,4 +213,34 @@ async def test_leaves_tiktok_placeholder_title_out_of_caption():
         equal_to("— @quiet_lynx_ · TikTok"),
         "The gallery clip must leave the placeholder title that the gallery tool "
         "invents for a tiktok post without a description out of the caption",
+    )
+
+
+@pytest.mark.parametrize(
+    ("name", "title", "handle"),
+    [
+        ("001.mp4", "TikTok video #7301999000000000001", "silent_otter.9"),
+        ("001.mp3", "TikTok audio #7302000000000000000", "__hum__"),
+    ],
+)
+async def test_leaves_tiktok_placeholder_of_other_media_out_of_caption(
+    name: str, title: str, handle: str
+):
+    folder = Path(f"tmp/test-gallery-clip-tiktok-untitled-{handle}")
+    shutil.rmtree(folder, ignore_errors=True)
+    post = await GalleryClip(
+        "https://example.test/video/7301",
+        folder,
+        FakeGallery(
+            {name: b"\x00\x00\x00\x18ftyp-7301"},
+            json.dumps(
+                {"desc": "", "title": title, "user": handle, "category": "tiktok"}
+            ),
+        ),
+    ).post()
+    assert_that(
+        post.caption(),
+        equal_to(f"— @{handle} · TikTok"),
+        "The gallery clip must leave the placeholder title of a tiktok video or "
+        "audio without a description out of the caption",
     )
