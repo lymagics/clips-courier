@@ -25,14 +25,16 @@ class YtdlpClip(Clip):
     def _post(self) -> Post:
         with self.ytdlp as tool:
             info = tool.extract_info(self.link)
+        platform = Platform(info.get("extractor_key") or "").text()
+        channel = (info.get("channel") or "").strip() if platform == "Instagram" else ""
         return StoredPost(
             [InfoFootage(info).file()],
             Caption(
                 info.get("description") or "",
                 Account(
                     info.get("uploader_id") or "",
-                    info.get("uploader") or "",
+                    channel or info.get("uploader") or "",
                 ).text(),
-                Platform(info.get("extractor_key") or "").text(),
+                platform,
             ).text(),
         )
